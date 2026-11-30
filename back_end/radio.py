@@ -55,6 +55,16 @@ def sir_db(N: int, n: float) -> float:
     return 10 * math.log10((1 / 6) * reuse_ratio(N) ** n)
 
 
+def sir_cours_db(N: int, n: float) -> float:
+    """Variante du cours (diapo 31) : C/I = 1 / (K1·(q-1)^-n), K1 = 6, q = D/R.
+
+    Plus pessimiste que la formule du sujet (1/6)·q^n car la distance de l'interféreur
+    le plus proche est prise égale à D - R (bord de la cellule servie) et non D.
+    Fournie en complément : le critère officiel du mini-projet reste sir_db().
+    """
+    return 10 * math.log10((1 / 6) * (reuse_ratio(N) - 1) ** n)
+
+
 def min_pattern_for_sir(n: float, sir_min_db: float, max_N: int = 60) -> int | None:
     """Plus petit motif valide N atteignant SIR >= SIR_min (None si aucun)."""
     from .hexgrid import valid_patterns
@@ -93,6 +103,8 @@ class Result:
     SIR_min_dB: float
     SIR_ok: bool
     marge_SIR_dB: float
+    SIR_cours_dB: float              # variante du cours : (1/6)·(D/R - 1)^n
+    SIR_cours_ok: bool
     surface_km2: float
     abonnes_cellule: float
     actifs_cellule: float
@@ -129,7 +141,9 @@ def compute(p: Params, N: int | None = None) -> Result:
         N=q.N, P_TX_dBm=p_tx_dbm(q), G_ant_dB=q.G_ant, MAPL_dB=mapl_db(q),
         PL_d0_dB=pl_ref_db(q), n=q.Pathloss_exp, R_km=R, D_km=D, D_sur_R=reuse_ratio(q.N),
         SIR_dB=sir, SIR_min_dB=q.SIR_min_dB, SIR_ok=sir >= q.SIR_min_dB,
-        marge_SIR_dB=sir - q.SIR_min_dB, surface_km2=surf, abonnes_cellule=abo,
+        marge_SIR_dB=sir - q.SIR_min_dB,
+        SIR_cours_dB=sir_cours_db(q.N, q.Pathloss_exp),
+        SIR_cours_ok=sir_cours_db(q.N, q.Pathloss_exp) >= q.SIR_min_dB, surface_km2=surf, abonnes_cellule=abo,
         actifs_cellule=act, canaux_cellule_exact=q.Nf / q.N, canaux_cellule_min=base,
         canaux_cellule_max=cmax, canaux_label=label, capacite_ok=act <= base,
         R_capacite_km=R_cap, sites_couverture=s_cov, sites_capacite=s_cap,

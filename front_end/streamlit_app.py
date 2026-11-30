@@ -147,7 +147,8 @@ def main() -> None:
                 "SIR (dB)": round(r.SIR_dB, 2), "SIR ≥ seuil": "oui" if r.SIR_ok else "NON",
                 "Canaux / cellule": r.canaux_label, "Abonnés / cellule": round(r.abonnes_cellule),
                 "Actifs / cellule": round(r.actifs_cellule),
-                "Capacité OK": "oui" if r.capacite_ok else "NON"} for r in rows])
+                "Capacité OK": "oui" if r.capacite_ok else "NON",
+                "SIR variante cours (dB)": round(r.SIR_cours_dB, 2)} for r in rows])
             st.dataframe(df, hide_index=True)
 
     with t_diag:
@@ -156,7 +157,8 @@ def main() -> None:
         for line in lines[1:]:
             st.markdown(line)
         st.info("Dans ce modèle, SIR = (1/6)·(√(3N))^n ne dépend que de N et n : "
-                "réduire R améliore la capacité, pas le SIR.")
+                "réduire R améliore la capacité, pas le SIR. "
+                f"Variante du cours, (1/6)·(D/R − 1)^n : {res.SIR_cours_dB:.2f} dB (complément, plus pessimiste).")
 
     with t_env:
         envs = compare_environments(p)

@@ -56,7 +56,8 @@ def diagnose_sir(p: Params, N: int | None = None) -> dict:
     """
     r = compute(p, N)
     diag = {"N": r.N, "n": r.n, "SIR_dB": r.SIR_dB, "SIR_min_dB": r.SIR_min_dB,
-            "ok": r.SIR_ok, "marge_dB": r.marge_SIR_dB, "R_capacite_km": r.R_capacite_km,
+            "ok": r.SIR_ok, "marge_dB": r.marge_SIR_dB,
+            "SIR_cours_dB": r.SIR_cours_dB, "SIR_cours_ok": r.SIR_cours_ok, "R_capacite_km": r.R_capacite_km,
             "capacite_ok": r.capacite_ok}
     if r.SIR_ok:
         return diag
@@ -75,9 +76,12 @@ def diagnose_sir(p: Params, N: int | None = None) -> dict:
 
 def diagnostic_lines(d: dict) -> list[str]:
     """Texte (français) du diagnostic, pour terminal / GUI / rapport."""
+    note = (f"  Remarque (variante du cours, (q−1)^n au lieu de q^n) : SIR = {d['SIR_cours_dB']:.2f} dB -> "
+            f"{'seuil respecté' if d['SIR_cours_ok'] else 'seuil NON respecté'} ; "
+            f"estimation plus pessimiste, à citer comme analyse de sensibilité.")
     if d["ok"]:
         return [f"Critère SIR respecté pour N = {d['N']} : {d['SIR_dB']:.2f} dB ≥ {d['SIR_min_dB']:g} dB "
-                f"(marge {d['marge_dB']:+.2f} dB)."]
+                f"(marge {d['marge_dB']:+.2f} dB).", note]
     L = [f"Critère SIR NON respecté pour N = {d['N']} : {d['SIR_dB']:.2f} dB < {d['SIR_min_dB']:g} dB "
          f"(déficit {-d['marge_dB']:.2f} dB). Solutions possibles :"]
     if d.get("N_min_resultat"):
@@ -95,4 +99,5 @@ def diagnostic_lines(d: dict) -> list[str]:
     L.append(f"  3) Réduire R : sans effet sur le SIR (D/R = √(3N) ne dépend pas de R) ; "
              f"utile pour la capacité (R max ≈ {d['R_capacite_km']:.2f} km).")
     L.append("  4) Autres leviers hors modèle : sectorisation, contrôle de puissance, antennes directives.")
+    L.append(note)
     return L

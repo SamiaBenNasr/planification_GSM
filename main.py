@@ -47,6 +47,7 @@ def print_result(p: Params) -> None:
     print(f"Distance de réutilisation = {r.D_km:.3f} km  (D/R = {r.D_sur_R:.3f})")
     print(f"SIR obtenu                = {r.SIR_dB:.2f} dB  (seuil {r.SIR_min_dB:g} dB) -> "
           f"{'RESPECTE' if r.SIR_ok else 'NON RESPECTE'}")
+    print(f"SIR variante du cours     = {r.SIR_cours_dB:.2f} dB  ((1/6)·(D/R-1)^n, complément)")
     print(f"Surface d'une cellule     = {r.surface_km2:.2f} km²")
     print(f"Abonnés par cellule       = {r.abonnes_cellule:.0f}   (actifs simultanés : {r.actifs_cellule:.0f})")
     print(f"Canaux par cellule        = {r.canaux_label}  (Nf/N = {r.canaux_cellule_exact:.2f})")

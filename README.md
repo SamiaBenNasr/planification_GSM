@@ -70,6 +70,10 @@ Clés additionnelles (documentées ici, comme le permet le sujet) :
 - **Log-distance** : PL(d) = PL(d0) + 10·n·log10(d/d0) ; **R = d0 · 10^((MAPL − PL(d0)) / (10·n))**.
 - **Réutilisation** : D/R = √(3N) ⇒ D = R·√(3N), avec N = i² + i·j + j² (3, 7, 9 étudiés).
 - **SIR** = (1/6)·(D/R)^n, en dB : 10·log10(...) ; critère SIR ≥ SIR_min_dB.
+- **Variante du cours (complément)** : le cours (diapo 31) écrit C/I = 1 / (K1·(q−1)^−n) avec q = D/R, soit
+  SIR = (1/6)·(D/R − 1)^n. Elle est plus pessimiste (interféreur le plus proche à D − R). Le critère officiel du
+  mini-projet reste la formule du sujet (§4.3) ; la variante est affichée en colonne supplémentaire
+  (`SIR_cours_dB`) pour l'analyse de sensibilité : avec les paramètres d'exemple, N = 9 donne alors ≈ 14,0 dB < 17 dB.
 - **Capacité** : surface = (3√3/2)·R², abonnés = surface·Dst_ab, actifs = abonnés·T_act, canaux/cellule = Nf/N
   (les Nf mod N canaux restants vont aux premiers groupes ; la capacité est testée sur la cellule la moins dotée, floor(Nf/N)).
 - **Allocation** : N groupes ; chaque cellule de la carte reçoit son groupe **et** la liste exacte de ses canaux.

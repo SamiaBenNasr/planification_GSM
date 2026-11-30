@@ -49,12 +49,12 @@ def export_allocation_csv(p: Params, path: str | Path, N: int | None = None) -> 
 
 def comparison_table_md(results: list[Result]) -> str:
     head = ("| Motif (N) | R (km) | D (km) | SIR (dB) | SIR ≥ seuil | Canaux / cellule "
-            "| Abonnés / cellule | Actifs / cellule | Capacité OK |\n"
-            "|---|---|---|---|---|---|---|---|---|\n")
+            "| Abonnés / cellule | Actifs / cellule | Capacité OK | SIR variante cours (dB) |\n"
+            "|---|---|---|---|---|---|---|---|---|---|\n")
     rows = "".join(
         f"| {r.N} | {r.R_km:.2f} | {r.D_km:.2f} | {r.SIR_dB:.2f} | {'oui' if r.SIR_ok else 'NON'} "
         f"| {r.canaux_label} | {r.abonnes_cellule:.0f} | {r.actifs_cellule:.0f} "
-        f"| {'oui' if r.capacite_ok else 'NON'} |\n" for r in results)
+        f"| {'oui' if r.capacite_ok else 'NON'} | {r.SIR_cours_dB:.2f} |\n" for r in results)
     return head + rows
 
 

@@ -39,6 +39,14 @@ def test_sir_criterion_17db():
     assert compute(Params(), 9).SIR_ok
 
 
+def test_sir_variante_cours():
+    from back_end.radio import sir_cours_db
+    q = math.sqrt(27)
+    assert sir_cours_db(9, 3.5) == pytest.approx(10 * math.log10((q - 1) ** 3.5 / 6))
+    assert sir_cours_db(9, 3.5) < sir_db(9, 3.5)
+    assert compute(Params(), 9).SIR_cours_dB == pytest.approx(sir_cours_db(9, 3.5))
+
+
 def test_area_and_subscribers():
     r = compute(Params())
     assert r.surface_km2 == pytest.approx(cell_area_km2(r.R_km))
