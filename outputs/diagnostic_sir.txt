@@ -1,0 +1,23 @@
+=== N = 3 ===
+Critère SIR NON respecté pour N = 3 : 8.92 dB < 17 dB (déficit 8.08 dB). Solutions possibles :
+  1) Augmenter N : motif minimal N = 9 (SIR = 17.27 dB, D = 47.0 km, 13–14 canaux/cellule, capacité insuffisante). Contrepartie : moins de canaux par cellule.
+  2) Changer d'environnement : il faudrait n ≥ 5.19 pour garder N = 3 (aucun des environnements standards urbain/suburbain/rural ne suffit).
+  3) Réduire R : sans effet sur le SIR (D/R = √(3N) ne dépend pas de R) ; utile pour la capacité (R max ≈ 2.81 km).
+  4) Autres leviers hors modèle : sectorisation, contrôle de puissance, antennes directives.
+
+=== N = 4 ===
+Critère SIR NON respecté pour N = 4 : 11.10 dB < 17 dB (déficit 5.90 dB). Solutions possibles :
+  1) Augmenter N : motif minimal N = 9 (SIR = 17.27 dB, D = 47.0 km, 13–14 canaux/cellule, capacité insuffisante). Contrepartie : moins de canaux par cellule.
+  2) Changer d'environnement : il faudrait n ≥ 4.59 pour garder N = 4 (aucun des environnements standards urbain/suburbain/rural ne suffit).
+  3) Réduire R : sans effet sur le SIR (D/R = √(3N) ne dépend pas de R) ; utile pour la capacité (R max ≈ 2.44 km).
+  4) Autres leviers hors modèle : sectorisation, contrôle de puissance, antennes directives.
+
+=== N = 7 ===
+Critère SIR NON respecté pour N = 7 : 15.36 dB < 17 dB (déficit 1.64 dB). Solutions possibles :
+  1) Augmenter N : motif minimal N = 9 (SIR = 17.27 dB, D = 47.0 km, 13–14 canaux/cellule, capacité insuffisante). Contrepartie : moins de canaux par cellule.
+  2) Changer d'environnement : il faudrait n ≥ 3.75 pour garder N = 7 (aucun des environnements standards urbain/suburbain/rural ne suffit).
+  3) Réduire R : sans effet sur le SIR (D/R = √(3N) ne dépend pas de R) ; utile pour la capacité (R max ≈ 1.81 km).
+  4) Autres leviers hors modèle : sectorisation, contrôle de puissance, antennes directives.
+
+=== N = 9 ===
+Critère SIR respecté pour N = 9 : 17.27 dB ≥ 17 dB (marge +0.27 dB).

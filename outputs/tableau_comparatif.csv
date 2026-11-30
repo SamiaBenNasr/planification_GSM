@@ -1,0 +1,4 @@
+N;P_TX_dBm;G_ant_dB;MAPL_dB;PL_d0_dB;n;R_km;D_km;D_sur_R;SIR_dB;SIR_min_dB;SIR_ok;marge_SIR_dB;surface_km2;abonnes_cellule;actifs_cellule;canaux_cellule_exact;canaux_cellule_min;canaux_cellule_max;canaux_label;capacite_ok;R_capacite_km;sites_couverture;sites_capacite;sites_requis
+3;23.0000;2.0000;125.0000;91.5249;3.5000;9.0455;27.1365;3.0000;8.9177;17.0000;False;-8.0823;212.5776;4251.5529;425.1553;41.3333;41;42;41–42;False;2.8090;5;49;49
+7;23.0000;2.0000;125.0000;91.5249;3.5000;9.0455;41.4517;4.5826;15.3573;17.0000;False;-1.6427;212.5776;4251.5529;425.1553;17.7143;17;18;17–18;False;1.8088;5;118;118
+9;23.0000;2.0000;125.0000;91.5249;3.5000;9.0455;47.0018;5.1962;17.2674;17.0000;True;0.2674;212.5776;4251.5529;425.1553;13.7778;13;14;13–14;False;1.5817;5;154;154

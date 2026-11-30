@@ -1,0 +1,4 @@
+environnement;n;R_km;surface_km2;sites_couverture;sites_requis;SIR_dB_motif_N;N;N_min_pour_SIR
+urbain;3.5000;9.0455;212.5776;5;118;15.3573;7;9
+suburbain;3.0000;13.0568;442.9233;3;118;12.0518;7;16
+rural;2.5000;21.8276;1237.8382;1;118;8.7462;7;36
