@@ -5,6 +5,7 @@ Lancement : python main.py gui        (ou : streamlit run front_end/streamlit_ap
 from __future__ import annotations
 
 import io
+import json
 import os
 import sys
 from pathlib import Path
@@ -14,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 from back_end.allocation import format_channels, min_intra_group_spacing
 from back_end.analysis import (compare_environments, compare_patterns, density_study,
@@ -21,13 +23,16 @@ from back_end.analysis import (compare_environments, compare_patterns, density_s
 from back_end.hexgrid import valid_patterns
 from back_end.params import (ALLOCATIONS, ENVIRONMENTS, Params, load_params, params_from_dict,
                              save_params)
+from front_end.geo_map import (build_cluster_gps_figure, build_cluster_map, cells_gps_rows,
+                               cluster_geojson)
 from front_end.plot import build_density_figure, build_environment_figure, build_plan_figure
-from front_end.report import comparison_table_md, make_plan  # noqa: F401
+from front_end.report import comparison_table_md, make_cluster_plan, make_plan  # noqa: F401
 
 PARAMS_PATH = Path(os.environ.get("PARAMS_PATH", ROOT / "params.json"))
-INT_FIELDS = ("Nf", "grid_rows", "grid_cols")
+INT_FIELDS = ("Nf", "grid_rows", "grid_cols", "n_clusters")
 FLOAT_FIELDS = ("P_BTS_dBm", "P_MS_dBm", "P_sens_dBm", "f_port_MHz", "SIR_min_dB", "Dst_ab",
-                "T_act", "Pathloss_exp", "d0_km", "G_ant", "zone_area_km2")
+                "T_act", "Pathloss_exp", "d0_km", "G_ant", "zone_area_km2", "geo_lat", "geo_lon",
+                "geo_rotation_deg")
 
 st.set_page_config(page_title="Planification réseau mobile GSM", layout="wide")
 
@@ -86,6 +91,14 @@ def sidebar_form() -> Params:
     sb.number_input("Lignes de la grille", key="grid_rows", min_value=1, max_value=20, step=1)
     sb.number_input("Colonnes de la grille", key="grid_cols", min_value=1, max_value=20, step=1)
     sb.number_input("Zone à couvrir (km²)", key="zone_area_km2", min_value=1.0, step=100.0)
+    sb.subheader("Carte des clusters")
+    sb.number_input("Nombre de clusters", key="n_clusters", min_value=1, max_value=61, step=1)
+    sb.number_input("Latitude de l'origine (°)", key="geo_lat", min_value=-85.0, max_value=85.0,
+                    step=0.01, format="%.4f")
+    sb.number_input("Longitude de l'origine (°)", key="geo_lon", min_value=-180.0, max_value=180.0,
+                    step=0.01, format="%.4f")
+    sb.number_input("Rotation du réseau (°)", key="geo_rotation_deg", min_value=-180.0, max_value=180.0,
+                    step=5.0)
 
     data = {k: st.session_state[k] for k in INT_FIELDS + FLOAT_FIELDS + ("N", "allocation")}
     data["PL_d0_dB"] = st.session_state["PL_d0_dB"] if st.session_state["PL_imposed"] else None
@@ -99,6 +112,14 @@ def sidebar_form() -> Params:
         save_params(p, PARAMS_PATH)
         sb.success(f"Sauvegardé : {PARAMS_PATH.name}")
     return p
+
+
+def show_html(html: str, height: int) -> None:
+    """Affiche une page HTML (st.iframe sur Streamlit récent, components.html sinon)."""
+    if hasattr(st, "iframe"):
+        st.iframe(html, height=height)
+    else:
+        components.html(html, height=height)
 
 
 def fig_to_png(fig) -> bytes:
@@ -127,8 +148,8 @@ def main() -> None:
                f"surface cellule = {res.surface_km2:.2f} km² · sites pour {p.zone_area_km2:g} km² : "
                f"{res.sites_couverture} (couverture) / {res.sites_capacite} (capacité)")
 
-    t_plan, t_cmp, t_diag, t_env, t_dens, t_alloc = st.tabs(
-        ["Plan cellulaire", "Comparaison des motifs", "Diagnostic SIR", "Environnement",
+    t_plan, t_map, t_cmp, t_diag, t_env, t_dens, t_alloc = st.tabs(
+        ["Plan cellulaire", "Carte & clusters", "Comparaison des motifs", "Diagnostic SIR", "Environnement",
          "Densité d'abonnés", "Allocation des canaux"])
 
     with t_plan:
@@ -136,6 +157,37 @@ def main() -> None:
         st.pyplot(fig)
         st.download_button("⬇️ Exporter le plan en PNG", fig_to_png(fig),
                            file_name=f"plan_cellulaire_N{p.N}.png", mime="image/png")
+
+    with t_map:
+        _, gcells, gclusters, ggroups = make_cluster_plan(p)
+        st.write(f"**{len(gclusters)} cluster(s)** de N = {p.N} cellules ({len(gcells)} cellules) positionnés "
+                 f"automatiquement autour de ({p.geo_lat:.4f}°, {p.geo_lon:.4f}°) — "
+                 f"deux clusters voisins sont distants de D = {res.D_km:.2f} km.")
+        mode = st.radio("Fond", ["Carte réelle (OpenStreetMap, Internet requis)",
+                                 "Coordonnées GPS fictives (hors ligne)"], horizontal=True)
+        if mode.startswith("Carte réelle"):
+            try:
+                gmap = build_cluster_map(gcells, gclusters, ggroups, p, res)
+                gmap_html = gmap.get_root().render()
+                show_html(gmap_html, 680)
+                st.download_button("⬇️ Exporter la carte (HTML)", gmap_html.encode("utf-8"),
+                                   file_name=f"carte_clusters_N{p.N}_{p.n_clusters}clusters.html",
+                                   mime="text/html")
+            except RuntimeError as exc:
+                st.warning(f"{exc} — utilisez le mode « Coordonnées GPS fictives ».")
+        else:
+            gfig = build_cluster_gps_figure(gcells, gclusters, ggroups, p, res)
+            st.pyplot(gfig)
+            st.download_button("⬇️ Exporter la carte (PNG)", fig_to_png(gfig),
+                               file_name=f"carte_clusters_N{p.N}_{p.n_clusters}clusters.png", mime="image/png")
+        gdf = pd.DataFrame(cells_gps_rows(gcells))
+        st.dataframe(gdf, hide_index=True)
+        c1, c2 = st.columns(2)
+        c1.download_button("⬇️ Coordonnées GPS des BTS (CSV)", gdf.to_csv(sep=";", index=False).encode("utf-8"),
+                           file_name=f"cellules_gps_N{p.N}.csv", mime="text/csv")
+        c2.download_button("⬇️ GeoJSON (QGIS, geojson.io)",
+                           json.dumps(cluster_geojson(gcells, gclusters, p, res), ensure_ascii=False).encode("utf-8"),
+                           file_name=f"clusters_N{p.N}.geojson", mime="application/geo+json")
 
     with t_cmp:
         choices = st.multiselect("Motifs à comparer", [n for n in valid_patterns(30) if n > 1 and n <= p.Nf],

@@ -15,5 +15,9 @@
   "allocation": "entrelacee",
   "grid_rows": 7,
   "grid_cols": 7,
-  "zone_area_km2": 1000.0
+  "zone_area_km2": 1000.0,
+  "n_clusters": 7,
+  "geo_lat": 36.8065,
+  "geo_lon": 10.1815,
+  "geo_rotation_deg": 0.0
 }

@@ -36,6 +36,11 @@ class Params:
     grid_rows: int = 7
     grid_cols: int = 7
     zone_area_km2: float = 1000.0   # zone à couvrir (calcul du nb de sites)
+    # --- Positionnement géographique des clusters (carte) ---
+    n_clusters: int = 7             # nombre de clusters de N cellules posés automatiquement
+    geo_lat: float = 36.8065        # latitude de l'origine du déploiement (réelle ou fictive)
+    geo_lon: float = 10.1815        # longitude de l'origine du déploiement
+    geo_rotation_deg: float = 0.0   # rotation du réseau cellulaire autour de l'origine (degrés)
 
     def validate(self) -> "Params":
         from .hexgrid import is_valid_N
@@ -56,6 +61,12 @@ class Params:
             raise ValueError(f"allocation doit être l'une de {ALLOCATIONS}")
         if self.grid_rows < 1 or self.grid_cols < 1:
             raise ValueError("grid_rows et grid_cols doivent être >= 1")
+        if self.n_clusters < 1:
+            raise ValueError("n_clusters doit être >= 1")
+        if not -85 <= self.geo_lat <= 85:
+            raise ValueError("geo_lat doit être dans [-85, 85]")
+        if not -180 <= self.geo_lon <= 180:
+            raise ValueError("geo_lon doit être dans [-180, 180]")
         return self
 
     def to_dict(self) -> dict:

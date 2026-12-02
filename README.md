@@ -27,6 +27,8 @@ Au premier lancement, Streamlit peut demander un e-mail : appuyer simplement sur
 | `python main.py calc --set Dst_ab=50 --set Pathloss_exp=3` | Surcharge de paramètres sans éditer le JSON |
 | `python main.py plan --N 7 --png outputs/plan_N7.png` | Plan cellulaire 7×7 (PNG) + CSV d'allocation par cellule |
 | `python main.py plan --alloc contigue` | Allocation contiguë au lieu d'entrelacée |
+| `python main.py map --clusters 7` | **Clusters positionnés automatiquement sur carte / GPS** : PNG, HTML (fond OpenStreetMap), GeoJSON, CSV des coordonnées des BTS |
+| `python main.py map --lat 36.8 --lon 10.18 --rotation 15` | Origine GPS (réelle ou fictive) et rotation du réseau |
 | `python main.py report` | **Tous les livrables du PowerPoint** dans `outputs/` (N = 3, 7, 9 du sujet + N = 4 en extension) |
 | `python main.py gui` | Interface web Streamlit (s'ouvre dans le navigateur) : modifier / sauvegarder params.json, plan, comparaisons, diagnostic, exports |
 | `python main.py calc --set N=9 --save` | Sauvegarde les paramètres modifiés dans params.json |
@@ -43,10 +45,12 @@ planification_reseau_mobile/
 │   ├── params.py          # classe Params, lecture/validation/sauvegarde JSON, ENVIRONMENTS
 │   ├── radio.py           # §4.1-4.4 : MAPL, PL(d), R, D, SIR, surface, abonnés, capacité
 │   ├── hexgrid.py         # motifs N=i²+ij+j², grille hexagonale, coloration par groupe
+│   ├── geo.py             # placement automatique de clusters + projection GPS (lat/lon)
 │   ├── allocation.py      # §4.5 : allocation contiguë / entrelacée des Nf canaux
 │   └── analysis.py        # comparaisons (motifs, environnements, densité) + diagnostic SIR
 ├── front_end/             # interface et visualisation
 │   ├── plot.py            # figures matplotlib (plan légendé, études)
+│   ├── geo_map.py         # carte folium (OpenStreetMap), figure GPS hors ligne, GeoJSON, CSV
 │   ├── report.py          # exports PNG / CSV / Markdown / JSON
 │   └── streamlit_app.py   # interface web Streamlit
 ├── tests/test_planning.py # tests unitaires
@@ -63,6 +67,8 @@ Clés additionnelles (documentées ici, comme le permet le sujet) :
 - `allocation` : `"entrelacee"` ou `"contigue"`.
 - `grid_rows`, `grid_cols` : taille de la grille du plan (7×7 par défaut).
 - `zone_area_km2` : zone à couvrir, pour estimer le nombre de sites.
+- `n_clusters` : nombre de clusters de N cellules posés automatiquement (1, 3, 7, 19... → rosace compacte).
+- `geo_lat`, `geo_lon` : origine GPS du déploiement (réelle ou fictive) ; `geo_rotation_deg` : rotation du réseau.
 
 ## 5. Modèles implémentés
 
@@ -118,3 +124,19 @@ Hypothèses d'exposants (modifiables dans `back_end/params.py`) : urbain 3,5 ; s
 motif minimal N qui respecte le seuil, exposant n requis pour garder le motif courant, effet de R,
 contreparties sur la capacité. Remarque importante : SIR = (1/6)·(√(3N))^n ne dépend **que de N et n** ;
 réduire R n'améliore pas le SIR, seulement la capacité.
+
+## 10. Positionnement automatique de plusieurs clusters sur une carte
+
+`python main.py map --clusters 7` (ou l'onglet **Carte & clusters** de l'interface) :
+
+- **Placement** : les centres de clusters sont les `n_clusters` points du réseau de réutilisation (vecteurs
+  (i, j) et (−j, i+j)) les plus proches de l'origine ; chaque cellule rejoint le cluster dont le centre est le
+  plus proche. Résultat : N cellules par cluster, une par groupe de fréquences, et distance co-canal minimale = D
+  (vérifié par les tests).
+- **Projection GPS** : (x, y) en km → latitude/longitude autour de (`geo_lat`, `geo_lon`) avec rotation
+  `geo_rotation_deg` (projection plane locale : lat = lat0 + y/110,574 ; lon = lon0 + x/(111,320·cos lat0)).
+- **Fond de carte réel** : fichier HTML folium (OpenStreetMap / satellite Esri, calques activables, infobulle
+  groupe + canaux par cellule). Les tuiles se chargent à l'ouverture du HTML : Internet requis, `pip install folium`.
+- **Hors ligne** : figure matplotlib en longitude/latitude (coordonnées GPS fictives ou réelles), PNG.
+- **Exports** (dossier `outputs/`) : `carte_clusters_N<N>_<k>clusters.png / .html / .geojson / _gps.csv`
+  (le GeoJSON s'ouvre dans QGIS, geojson.io, Google My Maps). `python main.py report` les génère pour chaque motif.

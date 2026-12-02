@@ -113,3 +113,54 @@ def test_streamlit_app_runs_without_error():
     assert len(at.metric) == 6
     at.selectbox(key="N").select(9).run()
     assert not at.exception
+
+# ------------------------------------------------------------ clusters + GPS
+@pytest.mark.parametrize("N", [3, 4, 7, 9, 12, 13])
+@pytest.mark.parametrize("n_clusters", [1, 3, 7, 19])
+def test_clusters_are_complete_and_cochannel_distance_is_D(N, n_clusters):
+    from back_end.geo import build_clusters
+    R = 2.0
+    cells, clusters = build_clusters(n_clusters, N, R, 36.8, 10.18)
+    assert len(clusters) == n_clusters and len(cells) == N * n_clusters
+    for cl in clusters:                                   # N cellules, une par groupe
+        assert len(cl.cells) == N and {c.group for c in cl.cells} == set(range(N))
+    if n_clusters > 1:
+        assert min_cochannel_distance(cells) == pytest.approx(R * math.sqrt(3 * N))
+
+
+def test_gps_projection_distances_and_rotation():
+    from back_end.geo import xy_to_latlon
+    lat0, lon0 = 36.8065, 10.1815
+    assert xy_to_latlon(0, 0, lat0, lon0) == (lat0, lon0)
+    lat, lon = xy_to_latlon(0, 110.574, lat0, lon0)                  # 110,574 km vers le nord = 1°
+    assert lat == pytest.approx(lat0 + 1.0) and lon == pytest.approx(lon0)
+    lat, lon = xy_to_latlon(100.0, 0.0, lat0, lon0, rotation_deg=90)  # l'est tourné de 90° -> nord
+    assert lon == pytest.approx(lon0, abs=1e-9) and lat > lat0
+
+
+def test_cell_gps_distance_between_neighbours_is_R_sqrt3():
+    from back_end.geo import build_clusters
+    R = 5.0
+    cells, _ = build_clusters(7, 7, R, 36.8, 10.18, rotation_deg=20)
+    a, b = cells[0], cells[1]
+    dy = (b.lat - a.lat) * 110.574
+    dx = (b.lon - a.lon) * 111.320 * math.cos(math.radians(36.8))
+    assert math.hypot(dx, dy) == pytest.approx(math.hypot(a.x - b.x, a.y - b.y), rel=1e-6)
+
+
+def test_cluster_outputs_written(tmp_path):
+    from front_end.report import export_cluster_outputs
+    info = export_cluster_outputs(Params(), tmp_path, N=7, n_clusters=7)
+    assert len(info["clusters"]) == 7 and len(info["cells"]) == 49
+    for kind in ("png", "geojson", "csv"):
+        assert (tmp_path / info["files"][kind].split("/")[-1]).exists()
+    import json
+    gj = json.loads((tmp_path / info["files"]["geojson"].split("/")[-1]).read_text(encoding="utf-8"))
+    assert sum(f["properties"]["type"] == "cellule" for f in gj["features"]) == 49
+
+
+def test_params_geo_validation():
+    with pytest.raises(ValueError):
+        Params(n_clusters=0).validate()
+    with pytest.raises(ValueError):
+        Params(geo_lat=95).validate()

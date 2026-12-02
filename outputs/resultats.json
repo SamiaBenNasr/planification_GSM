@@ -16,7 +16,37 @@
     "allocation": "entrelacee",
     "grid_rows": 7,
     "grid_cols": 7,
-    "zone_area_km2": 1000.0
+    "zone_area_km2": 1000.0,
+    "n_clusters": 7,
+    "geo_lat": 36.8065,
+    "geo_lon": 10.1815,
+    "geo_rotation_deg": 0.0
+  },
+  "cartes_clusters": {
+    "3": {
+      "png": "outputs\\carte_clusters_N3_7clusters.png",
+      "geojson": "outputs\\carte_clusters_N3_7clusters.geojson",
+      "csv": "outputs\\carte_clusters_N3_7clusters_gps.csv",
+      "html": "outputs\\carte_clusters_N3_7clusters.html"
+    },
+    "4": {
+      "png": "outputs\\carte_clusters_N4_7clusters.png",
+      "geojson": "outputs\\carte_clusters_N4_7clusters.geojson",
+      "csv": "outputs\\carte_clusters_N4_7clusters_gps.csv",
+      "html": "outputs\\carte_clusters_N4_7clusters.html"
+    },
+    "7": {
+      "png": "outputs\\carte_clusters_N7_7clusters.png",
+      "geojson": "outputs\\carte_clusters_N7_7clusters.geojson",
+      "csv": "outputs\\carte_clusters_N7_7clusters_gps.csv",
+      "html": "outputs\\carte_clusters_N7_7clusters.html"
+    },
+    "9": {
+      "png": "outputs\\carte_clusters_N9_7clusters.png",
+      "geojson": "outputs\\carte_clusters_N9_7clusters.geojson",
+      "csv": "outputs\\carte_clusters_N9_7clusters_gps.csv",
+      "html": "outputs\\carte_clusters_N9_7clusters.html"
+    }
   },
   "motifs": [
     {
@@ -91,7 +121,7 @@
       "SIR_min_dB": 17.0,
       "SIR_ok": false,
       "marge_SIR_dB": -1.6426748459928504,
-      "SIR_cours_dB": 11.61532562881225,
+      "SIR_cours_dB": 11.615325628812247,
       "SIR_cours_ok": false,
       "surface_km2": 212.57764422501498,
       "abonnes_cellule": 4251.552884500299,
@@ -169,7 +199,7 @@
       "SIR_cours_ok": false,
       "R_capacite_km": 2.442529996054528,
       "capacite_ok": false,
-      "n_requis": 4.592650695996772,
+      "n_requis": 4.592650695996771,
       "environnements_suffisants": [],
       "N_min": 9,
       "N_min_resultat": {
@@ -186,7 +216,7 @@
       "SIR_min_dB": 17.0,
       "ok": false,
       "marge_dB": -1.6426748459928504,
-      "SIR_cours_dB": 11.61532562881225,
+      "SIR_cours_dB": 11.615325628812247,
       "SIR_cours_ok": false,
       "R_capacite_km": 1.8087707221778773,
       "capacite_ok": false,

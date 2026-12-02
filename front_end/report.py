@@ -9,9 +9,12 @@ from pathlib import Path
 from back_end.allocation import allocate_channels, assign_cells, min_intra_group_spacing
 from back_end.analysis import (compare_patterns, compare_environments, density_study,
                                diagnose_sir, diagnostic_lines)
+from back_end.geo import build_clusters
 from back_end.hexgrid import build_grid, min_cochannel_distance
 from back_end.params import Params
 from back_end.radio import compute, Result
+from .geo_map import (build_cluster_gps_figure, export_cells_gps_csv, export_cluster_geojson,
+                      export_cluster_map_html)
 from .plot import build_plan_figure, build_environment_figure, build_density_figure
 
 
@@ -23,6 +26,40 @@ def make_plan(p: Params, N: int | None = None):
     groups = allocate_channels(q.Nf, q.N, q.allocation)
     assign_cells(cells, groups)
     return res, cells, groups
+
+
+def make_cluster_plan(p: Params, N: int | None = None, n_clusters: int | None = None):
+    """Placement automatique de plusieurs clusters + GPS. Retourne (res, cells, clusters, groups)."""
+    q = replace(p, N=N if N is not None else p.N,
+                n_clusters=n_clusters if n_clusters is not None else p.n_clusters)
+    res = compute(q)
+    cells, clusters = build_clusters(q.n_clusters, q.N, res.R_km, q.geo_lat, q.geo_lon, q.geo_rotation_deg)
+    groups = allocate_channels(q.Nf, q.N, q.allocation)
+    assign_cells(cells, groups)
+    return res, cells, clusters, groups
+
+
+def export_cluster_outputs(p: Params, out_dir: str | Path, N: int | None = None,
+                           n_clusters: int | None = None) -> dict:
+    """Écrit la carte des clusters : PNG (GPS fictif, hors ligne), HTML (fond OpenStreetMap,
+    si folium est installé), GeoJSON et CSV des coordonnées GPS des BTS."""
+    q = replace(p, N=N if N is not None else p.N,
+                n_clusters=n_clusters if n_clusters is not None else p.n_clusters)
+    res, cells, clusters, groups = make_cluster_plan(q)
+    out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    tag = f"N{q.N}_{q.n_clusters}clusters"
+    files = {}
+    fig = build_cluster_gps_figure(cells, clusters, groups, q, res)
+    files["png"] = out / f"carte_clusters_{tag}.png"
+    fig.savefig(files["png"], dpi=150)
+    files["geojson"] = export_cluster_geojson(cells, clusters, q, res, out / f"carte_clusters_{tag}.geojson")
+    files["csv"] = export_cells_gps_csv(cells, out / f"carte_clusters_{tag}_gps.csv")
+    try:
+        files["html"] = export_cluster_map_html(cells, clusters, groups, q, res, out / f"carte_clusters_{tag}.html")
+    except RuntimeError:                                   # folium absent : les autres sorties restent valides
+        files["html"] = None
+    return {"files": {k: (str(v) if v else None) for k, v in files.items()}, "res": res,
+            "cells": cells, "clusters": clusters}
 
 
 def export_plan_png(p: Params, path: str | Path, N: int | None = None) -> Path:
@@ -109,7 +146,11 @@ def full_report(p: Params, out_dir: str | Path = "outputs", patterns=EXTENDED_PA
     base = compute(p).canaux_cellule_min
     build_density_figure(dens, base, p.N).savefig(out / "etude_densite.png", dpi=150)
 
-    summary = {"parametres": p.to_dict(), "motifs": [r.to_dict() for r in results_all],
+    geo_files = {}
+    for N in patterns:
+        geo_files[N] = export_cluster_outputs(p, out, N)["files"]
+
+    summary = {"parametres": p.to_dict(), "cartes_clusters": {str(N): f for N, f in geo_files.items()}, "motifs": [r.to_dict() for r in results_all],
                "diagnostic_sir": {N: diagnose_sir(p, N) for N in patterns},
                "verifications_grille": checks, "environnements": envs, "densite": dens}
     (out / "resultats.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")

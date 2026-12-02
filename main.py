@@ -3,6 +3,8 @@
 
     python main.py calc    [--params params.json] [--N 7] [--set Dst_ab=50 ...]
     python main.py plan    [--N 7] [--png outputs/plan.png]
+    python main.py map     [--N 7] [--clusters 7] [--lat 36.8 --lon 10.18] [--rotation 0]
+                                                     # clusters positionnés sur carte / GPS
     python main.py report  [--out outputs] [--patterns 3,4,7,9]   # tous les livrables
     python main.py gui                              # interface web Streamlit
 """
@@ -17,7 +19,7 @@ from back_end.analysis import compare_patterns, diagnose_sir, diagnostic_lines
 from back_end.radio import compute
 from back_end.hexgrid import min_cochannel_distance
 from front_end.report import (make_plan, export_plan_png, export_allocation_csv,
-                              full_report, comparison_table_md)
+                              full_report, comparison_table_md, export_cluster_outputs)
 
 
 def apply_overrides(p: Params, sets: list[str]) -> Params:
@@ -31,7 +33,7 @@ def apply_overrides(p: Params, sets: list[str]) -> Params:
             data[key] = val
         elif val.lower() in ("none", "null", ""):
             data[key] = None
-        elif key in ("Nf", "N", "grid_rows", "grid_cols"):
+        elif key in ("Nf", "N", "grid_rows", "grid_cols", "n_clusters"):
             data[key] = int(float(val))
         else:
             data[key] = float(val)
@@ -59,12 +61,16 @@ def print_result(p: Params) -> None:
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description="Planification d'un réseau mobile GSM (mini-projet 2)")
-    ap.add_argument("command", choices=["calc", "plan", "report", "gui"])
+    ap.add_argument("command", choices=["calc", "plan", "map", "report", "gui"])
     ap.add_argument("--params", default="params.json", help="fichier de paramètres (défaut : params.json)")
     ap.add_argument("--N", type=int, help="motif cellulaire (remplace N de params.json)")
     ap.add_argument("--set", action="append", metavar="CLE=VALEUR", help="surcharge d'un paramètre")
     ap.add_argument("--save", action="store_true", help="sauvegarde les paramètres surchargés dans --params")
     ap.add_argument("--alloc", choices=ALLOCATIONS, help="stratégie d'allocation")
+    ap.add_argument("--clusters", type=int, help="nombre de clusters à positionner (commande map)")
+    ap.add_argument("--lat", type=float, help="latitude de l'origine du déploiement (commande map)")
+    ap.add_argument("--lon", type=float, help="longitude de l'origine du déploiement (commande map)")
+    ap.add_argument("--rotation", type=float, help="rotation du réseau en degrés (commande map)")
     ap.add_argument("--png", default=None, help="fichier PNG de sortie (commande plan)")
     ap.add_argument("--out", default="outputs", help="dossier de sortie (commande report)")
     ap.add_argument("--patterns", default="3,4,7,9",
@@ -88,6 +94,10 @@ def main(argv=None) -> None:
         sets.append(f"N={a.N}")
     if a.alloc:
         sets.append(f"allocation={a.alloc}")
+    for opt, key in ((a.clusters, "n_clusters"), (a.lat, "geo_lat"), (a.lon, "geo_lon"),
+                     (a.rotation, "geo_rotation_deg")):
+        if opt is not None:
+            sets.append(f"{key}={opt}")
     p = apply_overrides(p, sets)
     if a.save:
         save_params(p, a.params)
@@ -106,6 +116,14 @@ def main(argv=None) -> None:
         res, cells, _ = make_plan(p)
         print(f"Vérification : D théorique = {res.D_km:.3f} km ; "
               f"distance co-canal minimale dans la grille = {min_cochannel_distance(cells)}")
+    elif a.command == "map":
+        info = export_cluster_outputs(p, a.out)
+        res = info["res"]
+        print(f"{len(info['clusters'])} cluster(s) de N = {res.N} cellules ({len(info['cells'])} cellules), "
+              f"R = {res.R_km:.2f} km, D = {res.D_km:.2f} km, origine ({p.geo_lat}, {p.geo_lon}), "
+              f"rotation {p.geo_rotation_deg:g}°")
+        for kind, path in info["files"].items():
+            print(f"{kind.upper():8}:", path or "non généré (pip install folium)")
     elif a.command == "report":
         info = full_report(p, a.out, patterns)
         print("Tableau du sujet (N = 3, 7, 9) :\n")
